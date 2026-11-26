@@ -1,0 +1,6 @@
+{
+  "name": "Laboratório Cobre — Motor LangGraph de Reels de Trading",
+  "description": "Orquestrador multi-agentes baseado em LangGraph para planejamento em subplanos, criação de agentes especialistas e produção audiovisual completa de reels técnicos de trading.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

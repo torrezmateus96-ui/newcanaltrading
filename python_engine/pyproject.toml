@@ -1,0 +1,17 @@
+[project]
+name = "cobre-langgraph-engine"
+version = "1.0.0"
+description = "Motor 100% Python baseado em LangGraph para planejamento em subplanos, criação de agentes e produção audiovisual de reels técnicos de trading (1080x1920 60fps)."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "langgraph>=0.3.5",
+  "pydantic>=2.10.0",
+  "google-genai>=1.7.0",
+  "numpy>=2.1.0",
+  "pillow>=11.0.0",
+  "python-dotenv>=1.0.1",
+]
+
+[project.scripts]
+cobre-reel = "main:main"

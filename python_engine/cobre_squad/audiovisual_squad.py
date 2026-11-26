@@ -22,6 +22,7 @@ from .state import (
     SfxCue,
     SquadGraphState,
     TraceLogEntry,
+    TransitionType,
     VisualDirectorResponse,
 )
 
@@ -32,7 +33,7 @@ class _NarratorMetadataSchema(BaseModel):
 
 
 def copywriter_agent_node(state: SquadGraphState) -> Dict[str, Any]:
-    """Agente 01: Redige 6 cenas (0-35s) com blocos Karaokê 4-estados e CTA diegético."""
+    """Agente 01: Redige 6 cenas de alta retenção (0-35s) com blocos Karaokê 4-estados e CTA diegético."""
     t0 = time.perf_counter()
     req = state["request"]
     retry_count = state.get("retry_count", 0)
@@ -70,8 +71,8 @@ def copywriter_agent_node(state: SquadGraphState) -> Dict[str, Any]:
             f"CTA Diegético Cena 6: comentar '{req.cta_keyword}' para receber '{req.cta_resource}'."
         ),
         system_instruction=(
-            f"Você é o Copywriter Sistemático da marca {req.brand_name} (Laboratório Cobre).\n"
-            "Estruture EXATAMENTE 6 cenas somando 35s (0-3s, 3-8s, 8-15s, 15-22s, 22-29s, 29-35s).\n"
+            f"Você é o Copywriter Sistemático de Alta Retenção da marca {req.brand_name} (Laboratório Cobre).\n"
+            "Estruture EXATAMENTE 6 cenas somando 35s (0-3s, 3-8s, 8-15s, 15-22s, 22-29s, 29-35s) com frases curtas, incisivas e ritmo cinético.\n"
             "caption_words deve ter entre 4 e 6 palavras (MÁXIMO 7). "
             "highlight_word deve ser 1 única palavra exata de caption_words.\n"
             f"{state.get('repair_directive', '')}"
@@ -80,12 +81,12 @@ def copywriter_agent_node(state: SquadGraphState) -> Dict[str, Any]:
     )
 
     brackets = [
-        (0.0, 3.0, "00:00 – 00:03 · Hook & Seletor Cobre"),
-        (3.0, 8.0, "00:03 – 00:08 · Crença Riscada (Trim Paths)"),
-        (8.0, 15.0, "00:08 – 00:15 · Odômetro Z-Space"),
-        (15.0, 22.0, "00:15 – 00:22 · Demonstração Mecânica"),
-        (22.0, 29.0, "00:22 – 00:29 · Validade & Limite"),
-        (29.0, 35.0, "00:29 – 00:35 · Fechamento Diegético DM"),
+        (0.0, 3.0, "00:00 – 00:03 · Cold Open Snap-Zoom"),
+        (3.0, 8.0, "00:03 – 00:08 · Whip-Pan + Trim Strike"),
+        (8.0, 15.0, "00:08 – 00:15 · Hyper-Zoom Odômetro FIFO"),
+        (15.0, 22.0, "00:15 – 00:22 · Whip Lateral + Varredura +1 Tick"),
+        (22.0, 29.0, "00:22 – 00:29 · Shutter Cut + Matriz Validade"),
+        (29.0, 35.0, "00:29 – 00:35 · Dock Diegético Comentário/DM"),
     ]
 
     drafts: List[CopySceneDraft] = []
@@ -236,27 +237,42 @@ def visual_director_agent_node(state: SquadGraphState) -> Dict[str, Any]:
 
 
 def motion_compositor_agent_node(state: SquadGraphState) -> Dict[str, Any]:
-    """Agente 03: Programa Z0–Z4, Camera Lens Blur DOF (30–45px) e cadência <= 1,3s."""
+    """Agente 03: Programa 6 transições cinéticas distintas, Lens Blur DOF (36–48px) e micro-beats <= 0,95s."""
     t0 = time.perf_counter()
-    blurs = [0, 38, 42, 45, 32, 30]
+    transitions: List[TransitionType] = [
+        "snap_zoom_cold_open",
+        "whip_pan_vertical_dof",
+        "zoom_zspace_odometer",
+        "whip_pan_lateral_laser",
+        "shutter_flash_dissolve",
+        "ui_rig_perspective_dock",
+    ]
+    blurs = [28, 42, 46, 48, 38, 34]
     updated: List[ReelScene] = []
 
     for idx, sc in enumerate(state["scenes"]):
+        sc.transition_in = transitions[idx]
         sc.lens_blur_start_px = blurs[idx]
         sc.particle_bridge_active = 1 <= idx <= 4
         dur = sc.end_sec - sc.start_sec
-        beats: List[MicroEventBeat] = []
-        cursor = 0.25
+        beats: List[MicroEventBeat] = [
+            MicroEventBeat(
+                offset_sec=0.0,
+                label=f"Transição {transitions[idx]}",
+                visual_action=f"Entrada cinética c/ J-cut SFX + Lens Blur {blurs[idx]}px -> 0px",
+            )
+        ]
+        cursor = 0.78
         b_idx = 1
-        while cursor < dur - 0.25:
+        while cursor < dur - 0.22:
             beats.append(
                 MicroEventBeat(
                     offset_sec=round(cursor, 2),
-                    label=f"Beat #{b_idx}",
-                    visual_action="Micro-evento Z-Space respeitando teto de 1,3s",
+                    label=f"Dopamine Beat #{b_idx}",
+                    visual_action="Pulso cinético Z1 + clamp cobre Z4 + atualização Z3 (<= 0,90s)",
                 )
             )
-            cursor += 1.2
+            cursor += 0.88
             b_idx += 1
         sc.micro_events = beats
         updated.append(sc)
@@ -269,40 +285,115 @@ def motion_compositor_agent_node(state: SquadGraphState) -> Dict[str, Any]:
                 node_id="motion_compositor_agent",
                 status="completed",
                 duration_ms=elapsed_ms,
-                summary="Camadas Z0–Z4, Lens Blur 30–45px, Particle Bridge e regra 1,3s aplicados.",
+                summary="6 transições cinéticas distintas, J-cuts, Lens Blur 34–48px e beats <= 0,90s aplicados.",
             )
         ],
     }
 
 
-def _synthesize_dry_foley_wav(sfx_type: str, level_db: float, out_path: Path) -> Path:
-    """Sintetiza SFX secos de UI/foley em 24kHz mono usando NumPy (zero música competitiva)."""
-    sr = 24000
-    amp = min(0.42, max(0.05, 10 ** (level_db / 20.0)))
-    rng = np.random.default_rng(42)
+def _pink_noise(rng: np.random.Generator, n: int) -> np.ndarray:
+    """Gera ruído rosa (espectro 1/f cinematográfico) para foley e air-whips encorpados."""
+    white = rng.standard_normal(n)
+    spectrum = np.fft.rfft(white)
+    freqs = np.fft.rfftfreq(n)
+    scale = 1.0 / np.where(freqs == 0, 1.0, np.sqrt(freqs))
+    scale[0] = 0.0
+    pink = np.fft.irfft(spectrum * scale, n=n)
+    mx = np.max(np.abs(pink)) + 1e-8
+    return pink / mx
 
-    if sfx_type == "ui_box_snap":
-        t = np.linspace(0, 0.14, int(sr * 0.14), endpoint=False)
-        sig = amp * np.sin(2 * np.pi * np.linspace(2750, 960, t.size) * t) * np.exp(-t * 42.0)
-    elif sfx_type == "whip_whoosh_dof":
-        t = np.linspace(0, 0.20, int(sr * 0.20), endpoint=False)
-        noise = rng.uniform(-1.0, 1.0, t.size)
-        env = np.sin(np.pi * (t / 0.20)) ** 2
-        sig = amp * 0.55 * noise * env
+
+def _sub_punch(sr: int, dur: float, f0: float, f1: float) -> np.ndarray:
+    t = np.linspace(0, dur, int(sr * dur), endpoint=False)
+    phase = 2 * np.pi * (f1 * t + ((f0 - f1) / 8.0) * (1.0 - np.exp(-8.0 * t)))
+    env = np.minimum(1.0, t / 0.006) * np.exp(-t * 14.0)
+    return np.sin(phase) * env
+
+
+def _synthesize_dry_foley_wav(sfx_type: str, level_db: float, out_path: Path) -> Path:
+    """Sintetiza foley broadcast multicamada em 24kHz mono (Sub-Membrane + Pink Air + Transiente Tátil)."""
+    sr = 24000
+    amp = min(0.62, max(0.06, 10 ** (level_db / 20.0)))
+    rng = np.random.default_rng(abs(hash(sfx_type)) % 10000)
+
+    if sfx_type == "impact_cold_open":
+        n = int(sr * 0.26)
+        t = np.linspace(0, 0.26, n, endpoint=False)
+        sub = _sub_punch(sr, 0.26, 118.0, 36.0)
+        snap = np.sin(2 * np.pi * np.linspace(3100, 920, n) * t) * np.exp(-t * 58.0)
+        air = _pink_noise(rng, n) * np.exp(-t * 16.0) * 0.45
+        sig = amp * np.tanh(1.6 * (sub * 1.15 + snap * 0.75 + air))
+    elif sfx_type in ("whip_whoosh_dof", "zoom_zspace_punch"):
+        dur = 0.25 if sfx_type == "whip_whoosh_dof" else 0.28
+        n = int(sr * dur)
+        t = np.linspace(0, dur, n, endpoint=False)
+        pink = _pink_noise(rng, n)
+        sweep_env = np.sin(np.pi * (t / dur)) ** 2.2
+        mod = np.sin(2 * np.pi * np.linspace(140, 880 if sfx_type == "whip_whoosh_dof" else 1350, n) * t)
+        sub = np.pad(_sub_punch(sr, 0.18, 96.0, 38.0), (int(sr * 0.04), 0))[:n]
+        lock = np.pad(
+            np.sin(2 * np.pi * 2900 * np.linspace(0, 0.03, int(sr * 0.03))) * np.exp(-np.linspace(0, 1, int(sr * 0.03)) * 8.0),
+            (int(sr * (dur - 0.05)), 0),
+        )[:n]
+        sig = amp * np.tanh(1.55 * (pink * sweep_env * (0.75 + 0.35 * mod) + sub * 0.95 + lock * 0.45))
+    elif sfx_type in ("shutter_flash_cut", "ui_dock_transition"):
+        n = int(sr * 0.20)
+        t = np.linspace(0, 0.20, n, endpoint=False)
+        c1 = np.sin(2 * np.pi * np.linspace(3400, 1100, n) * t) * np.exp(-t * 70.0)
+        shift = int(sr * 0.052)
+        c2 = np.pad(c1[: n - shift] * 0.85, (shift, 0))
+        sub = _sub_punch(sr, 0.20, 104.0, 44.0)
+        sig = amp * np.tanh(1.5 * (c1 * 0.8 + c2 + sub * 0.95))
+    elif sfx_type == "ui_box_snap":
+        n = int(sr * 0.14)
+        t = np.linspace(0, 0.14, n, endpoint=False)
+        c1 = np.sin(2 * np.pi * np.linspace(2950, 980, n) * t) * np.exp(-t * 62.0)
+        shift = int(sr * 0.052)
+        c2 = np.pad(c1[: n - shift] * 0.78, (shift, 0))
+        sub = _sub_punch(sr, 0.14, 92.0, 48.0) * 0.65
+        sig = amp * np.tanh(1.45 * (c1 + c2 + sub))
+    elif sfx_type == "trim_scratch":
+        n = int(sr * 0.18)
+        t = np.linspace(0, 0.18, n, endpoint=False)
+        pink = _pink_noise(rng, n)
+        carrier = np.sin(2 * np.pi * np.linspace(2100, 4200, n) * t)
+        env = np.minimum(1.0, t / 0.02) * np.exp(-np.maximum(0, t - 0.11) * 38.0)
+        sig = amp * np.tanh(1.4 * pink * carrier * env)
     elif sfx_type == "odometer_roll":
-        t = np.linspace(0, 0.30, int(sr * 0.30), endpoint=False)
-        sig = np.zeros_like(t)
-        for k in range(6):
-            start_i = int(k * 0.048 * sr)
-            sub_len = min(int(0.025 * sr), t.size - start_i)
-            if sub_len > 0:
-                st = np.linspace(0, 0.025, sub_len, endpoint=False)
-                sig[start_i : start_i + sub_len] = (
-                    amp * 0.8 * np.sin(2 * np.pi * (1600 + k * 90) * st) * np.exp(-st * 90.0)
-                )
+        n = int(sr * 0.52)
+        sig = np.zeros(n, dtype=np.float64)
+        offsets = [0.0, 0.032, 0.066, 0.104, 0.146, 0.194, 0.248, 0.310, 0.382, 0.462]
+        for k, off in enumerate(offsets):
+            idx0 = int(off * sr)
+            ln = min(int(0.032 * sr), n - idx0)
+            if ln > 0:
+                st = np.linspace(0, 0.032, ln, endpoint=False)
+                tick = np.sin(2 * np.pi * (1950 + k * 115) * st) * np.exp(-st * 95.0)
+                sig[idx0 : idx0 + ln] += tick * (1.15 if k == len(offsets) - 1 else 0.72)
+        sub_end = _sub_punch(sr, 0.12, 98.0, 45.0)
+        fin_i = int(0.462 * sr)
+        fin_l = min(sub_end.size, n - fin_i)
+        if fin_l > 0:
+            sig[fin_i : fin_i + fin_l] += sub_end[:fin_l] * 0.9
+        sig = amp * np.tanh(1.4 * sig)
+    elif sfx_type == "key_typewriter":
+        n = int(sr * 0.34)
+        sig = np.zeros(n, dtype=np.float64)
+        for k, off in enumerate((0.0, 0.085, 0.165, 0.255)):
+            idx0 = int(off * sr)
+            ln = min(int(0.045 * sr), n - idx0)
+            if ln > 0:
+                st = np.linspace(0, 0.045, ln, endpoint=False)
+                thock = np.sin(2 * np.pi * (240 + (k % 2) * 25) * st) * np.exp(-st * 55.0)
+                stem = np.sin(2 * np.pi * (2850 + (k % 3) * 190) * st) * np.exp(-st * 110.0)
+                sig[idx0 : idx0 + ln] += thock * 0.75 + stem * 0.85
+        sig = amp * np.tanh(1.4 * sig)
     else:
-        t = np.linspace(0, 0.15, int(sr * 0.15), endpoint=False)
-        sig = amp * np.sin(2 * np.pi * 190.0 * t) * np.exp(-t * 26.0)
+        n = int(sr * 0.22)
+        t = np.linspace(0, 0.22, n, endpoint=False)
+        sub = _sub_punch(sr, 0.22, 124.0, 42.0)
+        click = np.sin(2 * np.pi * np.linspace(2600, 900, n) * t) * np.exp(-t * 68.0)
+        sig = amp * np.tanh(1.5 * (sub * 1.1 + click * 0.75))
 
     pcm16 = np.clip(sig * 32767, -32768, 32767).astype(np.int16)
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -314,108 +405,187 @@ def _synthesize_dry_foley_wav(sfx_type: str, level_db: float, out_path: Path) ->
     return out_path
 
 
+def _compute_keyword_snap_sec(scene: ReelScene) -> float:
+    dur = max(0.8, scene.end_sec - scene.start_sec - scene.breath_pause_sec)
+    words = scene.caption_words or [scene.highlight_word]
+    clean_hl = scene.highlight_word.lower().strip(".,?!:;")
+    idx = next(
+        (i for i, w in enumerate(words) if w.lower().strip(".,?!:;") == clean_hl),
+        len(words) - 1,
+    )
+    ratio = (idx + 0.15) / max(1, len(words))
+    return round(scene.start_sec + min(dur - 0.1, max(0.18, dur * ratio)), 2)
+
+
 def sfx_specialist_agent_node(state: SquadGraphState) -> Dict[str, Any]:
-    """Agente 04: Gera 8 arquivos WAV de foley seco sincronizados aos keyframes Z-Space."""
+    """Agente 04: Crava 16 arquivos WAV foley em TODAS as transições (J-cut) + TODOS os clamps e rigs."""
     t0 = time.perf_counter()
     run_dir = Path(state["run_dir"])
     req = state["request"]
+    scenes = state["scenes"]
 
-    preset_cues: List[SfxCue] = [
-        SfxCue(
-            scene_number=1,
-            trigger_sec=0.22,
-            sfx_type="ui_box_snap",
-            label="Snap Seletor Cobre",
-            acoustic_profile="Duplo clique metálico seco 2.7 kHz",
-            level_db=-14.0,
-            purpose="Travar caixa cobre na palavra-chave inicial",
-        ),
-        SfxCue(
-            scene_number=2,
-            trigger_sec=3.05,
-            sfx_type="whip_whoosh_dof",
-            label="Whip Pan + Lens Blur 38px",
-            acoustic_profile="Passagem filtrada curta 190ms",
-            level_db=-16.0,
-            purpose="Transição Z1 mantendo Objeto-Âncora Z3 nítido",
-        ),
-        SfxCue(
-            scene_number=2,
-            trigger_sec=4.15,
-            sfx_type="trim_scratch",
-            label="Risco Trim Paths",
-            acoustic_profile="Traço tátil seco 3.4 kHz",
-            level_db=-15.0,
-            purpose="Riscar mito superficial",
-        ),
-        SfxCue(
-            scene_number=3,
-            trigger_sec=8.60,
-            sfx_type="odometer_roll",
-            label="Roleta Digital Odômetro",
-            acoustic_profile="6 micro-cliques mecânicos",
-            level_db=-15.0,
-            purpose="Rolagem vertical na máscara retangular",
-        ),
-        SfxCue(
-            scene_number=4,
-            trigger_sec=15.05,
-            sfx_type="whip_whoosh_dof",
-            label="Whip Pan + Lens Blur 45px",
-            acoustic_profile="Passagem curta sincronizada ao DOF",
-            level_db=-16.0,
-            purpose="Entrada da prova mecânica",
-        ),
-        SfxCue(
-            scene_number=4,
-            trigger_sec=17.20,
-            sfx_type="stamp_thud",
-            label="Carimbo Validação Z3",
-            acoustic_profile="Impacto seco 92 Hz + clique",
-            level_db=-14.0,
-            purpose="Colar selo no Objeto-Âncora Z3",
-        ),
-        SfxCue(
-            scene_number=6,
-            trigger_sec=29.35,
-            sfx_type="key_typewriter",
-            label=f"Typewriter {req.cta_keyword}",
-            acoustic_profile="Clacks mecânicos letra por letra",
-            level_db=-15.0,
-            purpose="Digitação diegética no comentário",
-        ),
-        SfxCue(
-            scene_number=6,
-            trigger_sec=31.25,
-            sfx_type="cursor_click_dm",
-            label="Clique Publicar + Pop Card DM",
-            acoustic_profile="Clique preciso + pop grave 145 Hz",
-            level_db=-13.0,
-            purpose="Abrir prévia com 3 tópicos da DM",
-        ),
+    transition_specs = [
+        (1, 0.02, "impact_cold_open", "Cold Open Sub + Shutter Snap", "Impacto 112Hz + trava óptica 3.1kHz", -12.5),
+        (2, 2.96, "whip_whoosh_dof", "J-Cut Whip-Pan Vertical -> Cena 2", "Sub 92Hz + varredura rosa 140->1480Hz", -13.5),
+        (3, 7.96, "zoom_zspace_punch", "J-Cut Hyper-Zoom Z-Space -> Odômetro", "Doppler 220->2350Hz + punch 128Hz", -13.0),
+        (4, 14.96, "whip_whoosh_dof", "J-Cut Whip Lateral -> Limpeza +1 Tick", "Passagem de lente 48px + foco tátil", -13.5),
+        (5, 21.96, "shutter_flash_cut", "J-Cut Obturador Duplo -> Matriz Validade", "Dupla cortina Leica + sub 105Hz", -13.5),
+        (6, 28.96, "ui_dock_transition", "J-Cut Dock Magnético -> Rig Comentário/DM", "Slide pneumático + trava Z3", -13.5),
     ]
 
-    for idx, cue in enumerate(preset_cues):
+    cues: List[SfxCue] = []
+    for sc_num, trig, stype, lbl, prof, db in transition_specs:
+        cues.append(
+            SfxCue(
+                scene_number=sc_num,
+                trigger_sec=trig,
+                sfx_type=stype,  # type: ignore[arg-type]
+                label=lbl,
+                acoustic_profile=prof,
+                level_db=db,
+                purpose=f"SFX obrigatório de transição para Cena {sc_num}",
+            )
+        )
+
+    for sc in scenes:
+        snap_t = _compute_keyword_snap_sec(sc)
+        cues.append(
+            SfxCue(
+                scene_number=sc.scene_number,
+                trigger_sec=snap_t,
+                sfx_type="ui_box_snap",
+                label=f"Clamp Seletor Cobre [{sc.highlight_word}]",
+                acoustic_profile="Pinça mecânica dupla 2.9kHz + corpo 95Hz",
+                level_db=-14.0,
+                purpose=f"Travar alças cobre em '{sc.highlight_word}' na Cena {sc.scene_number}",
+            )
+        )
+
+    cues.extend(
+        [
+            SfxCue(
+                scene_number=2,
+                trigger_sec=4.05,
+                sfx_type="trim_scratch",
+                label="Risco Carbono Trim-Paths",
+                acoustic_profile="Traço texturizado 1.9->4.3kHz",
+                level_db=-14.0,
+                purpose="Riscar mito de varejo em Z1",
+            ),
+            SfxCue(
+                scene_number=3,
+                trigger_sec=8.45,
+                sfx_type="odometer_roll",
+                label="Cascata Mecânica 10-Cliques Odômetro",
+                acoustic_profile="Split-flap desacelerando + trava grave",
+                level_db=-13.5,
+                purpose="Rolagem vertical real dos dígitos na fila FIFO",
+            ),
+            SfxCue(
+                scene_number=4,
+                trigger_sec=16.85,
+                sfx_type="stamp_thud",
+                label="Selo Metálico em Z3 (+1 Tick)",
+                acoustic_profile="Membrana 122Hz + impacto seco",
+                level_db=-13.5,
+                purpose="Cravar carimbo de validação no Objeto-Âncora Z3",
+            ),
+            SfxCue(
+                scene_number=6,
+                trigger_sec=29.35,
+                sfx_type="key_typewriter",
+                label=f"Thock Mecânico '{req.cta_keyword}'",
+                acoustic_profile="Switch tátil lubrificado 240Hz + 2.8kHz",
+                level_db=-14.0,
+                purpose="Digitação diegética letra por letra",
+            ),
+            SfxCue(
+                scene_number=6,
+                trigger_sec=31.15,
+                sfx_type="cursor_click_dm",
+                label="Clique Microswitch + Pop Card DM",
+                acoustic_profile="Clique duplo + abertura grave 125->265Hz",
+                level_db=-12.5,
+                purpose="Disparar abertura do card com os 3 tópicos da DM",
+            ),
+        ]
+    )
+
+    cues.sort(key=lambda c: c.trigger_sec)
+
+    for idx, cue in enumerate(cues):
         wav_p = run_dir / "sfx" / f"sfx_{idx + 1:02d}_{cue.sfx_type}.wav"
         _synthesize_dry_foley_wav(cue.sfx_type, cue.level_db, wav_p)
         cue.wav_path = str(wav_p)
 
     elapsed_ms = int((time.perf_counter() - t0) * 1000)
     return {
-        "sfx_cues": preset_cues,
+        "sfx_cues": cues,
         "trace_logs": [
             TraceLogEntry(
                 node_id="sfx_specialist_agent",
                 status="completed",
                 duration_ms=elapsed_ms,
-                summary=f"{len(preset_cues)} transientes WAV foley/UI sintetizados em {run_dir / 'sfx'}.",
+                summary=f"{len(cues)} transientes broadcast (6 J-cuts de transição + 6 clamps + rigs) gerados.",
             )
         ],
     }
 
 
+def _read_pcm16_mono_24k(wav_path: Path) -> np.ndarray:
+    if not wav_path.exists():
+        return np.zeros(0, dtype=np.float64)
+    with wave.open(str(wav_path), "rb") as wf:
+        raw = wf.readframes(wf.getnframes())
+        arr = np.frombuffer(raw, dtype=np.int16).astype(np.float64) / 32768.0
+        if wf.getnchannels() > 1:
+            arr = arr.reshape(-1, wf.getnchannels()).mean(axis=1)
+        return arr
+
+
+def _mix_master_audio_bed_24khz(
+    voice_wav: Path,
+    sfx_cues: List[SfxCue],
+    total_sec: float,
+    out_wav: Path,
+) -> Path:
+    """Mixa com precisão de sample a locução Dry + todos os 17 SFX de transição/foley c/ limitador broadcast."""
+    sr = 24000
+    total_samples = int(sr * total_sec)
+    mix = np.zeros(total_samples, dtype=np.float64)
+
+    vox = _read_pcm16_mono_24k(voice_wav)
+    if vox.size > 0:
+        ln = min(total_samples, vox.size)
+        mix[:ln] += vox[:ln] * 0.95
+
+    for cue in sfx_cues:
+        if not cue.wav_path:
+            continue
+        sfx = _read_pcm16_mono_24k(Path(cue.wav_path))
+        if sfx.size == 0:
+            continue
+        start_idx = max(0, int(cue.trigger_sec * sr))
+        if start_idx >= total_samples:
+            continue
+        ln = min(sfx.size, total_samples - start_idx)
+        mix[start_idx : start_idx + ln] += sfx[:ln]
+
+    # Soft broadcast limiter
+    mastered = np.tanh(mix * 1.15) * 0.94
+    pcm16 = np.clip(mastered * 32767, -32768, 32767).astype(np.int16)
+
+    out_wav.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(out_wav), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sr)
+        wf.writeframes(pcm16.tobytes())
+    return out_wav
+
+
 def narrator_agent_node(state: SquadGraphState) -> Dict[str, Any]:
-    """Agente 05: Sintetiza locução dry c/ breath-cuts + briefing executivo via Gemini TTS."""
+    """Agente 05: Sintetiza locução dry c/ breath-cuts + masteriza bus completo Voz + Foley SFX."""
     t0 = time.perf_counter()
     req = state["request"]
     run_dir = Path(state["run_dir"])
@@ -423,22 +593,24 @@ def narrator_agent_node(state: SquadGraphState) -> Dict[str, Any]:
     reel_transcript = " ... ".join(s.narration_text.strip() for s in state["scenes"])
     meta = generate_structured(
         prompt=f"Tema: {req.theme} | Âncora Z3: {state['master_plan'].anchor_title if state['master_plan'] else ''}",
-        system_instruction="Escreva agent_briefing_transcript (50 palavras) relatando a montagem em 5 camadas Z-Space.",
+        system_instruction="Escreva agent_briefing_transcript (50 palavras) relatando a montagem em 5 camadas Z-Space e transições cinéticas.",
         schema_cls=_NarratorMetadataSchema,
     )
 
     directive = (
-        "Locução dry & compressed na frente, operador sistemático em português brasileiro, "
+        "Locução dry & compressed na frente, operador sistemático firme e energético em português brasileiro, "
         "sem eco de sala, respeitando micro-pausas limpas de 0,20s nas reticências"
     )
     reel_wav = run_dir / "audio" / "reel_dry_voiceover_24khz.wav"
+    master_mix_wav = run_dir / "audio" / "master_dopamine_mix_24khz.wav"
     brief_wav = run_dir / "audio" / "squad_briefing_24khz.wav"
 
     synthesize_tts_wav(reel_transcript, req.voice_name, directive, reel_wav)
+    _mix_master_audio_bed_24khz(reel_wav, state.get("sfx_cues", []), 35.0, master_mix_wav)
     synthesize_tts_wav(
         meta.agent_briefing_transcript,
         req.voice_name,
-        "Relatório técnico executivo calmo e direto em português brasileiro",
+        "Relatório técnico executivo direto em português brasileiro",
         brief_wav,
     )
 
@@ -450,6 +622,7 @@ def narrator_agent_node(state: SquadGraphState) -> Dict[str, Any]:
         estimated_wpm=meta.estimated_wpm,
         breath_cut_timestamps_sec=[3.0, 8.0, 15.0, 22.0, 29.0],
         reel_wav_path=str(reel_wav),
+        mixed_master_wav_path=str(master_mix_wav),
         squad_briefing_wav_path=str(brief_wav),
     )
 
@@ -461,7 +634,7 @@ def narrator_agent_node(state: SquadGraphState) -> Dict[str, Any]:
                 node_id="narrator_agent",
                 status="completed",
                 duration_ms=elapsed_ms,
-                summary=f"Áudios WAV dry sintetizados ({req.voice_name}) c/ breath-cuts.",
+                summary=f"Master Mix 24kHz consolidado (Voz Dry {req.voice_name} + {len(state.get('sfx_cues', []))} SFX).",
             )
         ],
     }
@@ -473,18 +646,21 @@ def _render_zspace_frame_1080x1920(
     asset_label: str,
     anchor_title: str,
     cta_keyword: str,
-    cta_resource: str,
     blur_px: int,
+    offset_xy: tuple[int, int],
+    visible_word_ratio: float,
+    flash_streak: bool,
     watermark_xy: tuple[int, int],
     out_png: Path,
 ) -> Path:
     """
-    Compõe as 5 camadas Z-Space reais em 1080x1920:
-    Z0 (Grade fixa) -> Z1 (Palco com GaussianBlur DOF opcional) -> Z2 (Partículas)
-    -> Z3 (Objeto-Âncora 100% nítido, NUNCA borra!) -> Z4 (HUD + Karaokê + Watermark Diagonal).
+    Compõe frame 1080x1920 em 5 camadas Z-Space com deslocamento cinético Whip-Pan,
+    feixe anamórfico cobre no corte, GaussianBlur em Z1 e Objeto-Âncora Z3 100% nítido.
     """
     w, h = 1080, 1920
     font_sm = ImageFont.load_default()
+    ox, oy = offset_xy
+    copper_rgb = TOKENS.rgb(TOKENS.accent_copper)
 
     # CAMADA Z0: Fundo #090B0D + Micro-grade 28px + Régua X=32
     base = Image.new("RGBA", (w, h), (*TOKENS.rgb(TOKENS.bg_primary), 255))
@@ -492,12 +668,12 @@ def _render_zspace_frame_1080x1920(
     for gx in range(28, w, 28):
         for gy in range(28, h, 28):
             d_z0.point((gx, gy), fill=(242, 242, 237, 16))
-    d_z0.line((32, 180, 32, 1460), fill=(242, 242, 237, 22), width=1)
+    d_z0.line((32, 180, 32, 1460), fill=(242, 242, 237, 24), width=1)
 
-    # CAMADA Z1: Palco Visual (recebe GaussianBlur real quando blur_px > 0 nas entradas Whip Pan!)
+    # CAMADA Z1: Palco Cinético (com offset direcional Whip-Pan + GaussianBlur real!)
     z1_layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d_z1 = ImageDraw.Draw(z1_layer)
-    cx1, cy1, cx2, cy2 = 80, 560, 1000, 1280
+    cx1, cy1, cx2, cy2 = 80 + ox, 560 + oy, 1000 + ox, 1280 + oy
     d_z1.rounded_rectangle(
         (cx1, cy1, cx2, cy2),
         radius=24,
@@ -505,7 +681,6 @@ def _render_zspace_frame_1080x1920(
         outline=(*TOKENS.rgb(TOKENS.border_subtle), 255),
         width=2,
     )
-    copper_rgb = TOKENS.rgb(TOKENS.accent_copper)
     d_z1.text((cx1 + 36, cy1 + 32), asset_label, fill=(*copper_rgb, 255), font=font_sm)
 
     if scene.rig_type == "diegetic_comment_dm_rig":
@@ -517,14 +692,14 @@ def _render_zspace_frame_1080x1920(
                 font=font_sm,
             )
         d_z1.rounded_rectangle(
-            (cx1, 1310, cx2, 1410),
+            (cx1, 1310 + oy, cx2, 1410 + oy),
             radius=18,
             fill=(*TOKENS.rgb(TOKENS.card_elevated), 255),
             outline=(*copper_rgb, 255),
             width=2,
         )
         d_z1.text(
-            (cx1 + 36, 1350),
+            (cx1 + 36, 1350 + oy),
             f"Comentário: {cta_keyword}   [Publicar]",
             fill=(*TOKENS.rgb(TOKENS.text_primary), 255),
             font=font_sm,
@@ -558,43 +733,67 @@ def _render_zspace_frame_1080x1920(
                     else TOKENS.rgb(TOKENS.text_primary if is_bull else TOKENS.candle_neutral)
                 )
                 d_z1.line((xc, yh, xc, yl), fill=(*col, 255), width=4)
-                d_z1.rectangle((xc - 20, min(yo, yc), xc + 20, max(min(yo, yc) + 6, max(yo, yc))), fill=(*col, 255))
+                d_z1.rectangle(
+                    (xc - 20, min(yo, yc), xc + 20, max(min(yo, yc) + 6, max(yo, yc))),
+                    fill=(*col, 255),
+                )
 
     if blur_px > 0:
         z1_layer = z1_layer.filter(ImageFilter.GaussianBlur(radius=blur_px))
     base = Image.alpha_composite(base, z1_layer)
 
-    # CAMADA Z2: Partículas Carry-Over
+    # Anamorphic Copper Optical Light-Streak no instante exato do corte!
+    if flash_streak:
+        streak = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        ds = ImageDraw.Draw(streak)
+        ds.rectangle((0, 895, w, 925), fill=(*copper_rgb, 95))
+        ds.rectangle((140, 905, w - 140, 915), fill=(242, 242, 237, 130))
+        streak = streak.filter(ImageFilter.GaussianBlur(radius=14))
+        base = Image.alpha_composite(base, streak)
+
+    # CAMADA Z2: Partículas Carry-Over em velocidade de ponte
     if scene.particle_bridge_active:
         d_z2 = ImageDraw.Draw(base)
-        for px, py in ((210, 520), (480, 1290), (830, 540), (740, 1310)):
-            d_z2.ellipse((px - 4, py - 4, px + 4, py + 4), fill=(*copper_rgb, 95))
+        for px, py in ((210, 520), (480, 1290), (830, 540), (740, 1310), (350, 740)):
+            d_z2.ellipse((px - 5, py - 14 if flash_streak else py - 5, px + 5, py + 5), fill=(*copper_rgb, 115))
 
-    # CAMADA Z3: Objeto-Âncora 100% NÍTIDO (aplicado APÓS o blur de Z1!)
+    # CAMADA Z3: Objeto-Âncora 100% NÍTIDO (jamais borra, aplicado APÓS Z1!)
     d_z3 = ImageDraw.Draw(base)
     ay = 470 if scene.rig_type == "diegetic_comment_dm_rig" else 1340
     d_z3.rounded_rectangle(
         (96, ay, 984, ay + 96),
         radius=18,
-        fill=(*TOKENS.rgb(TOKENS.card_elevated), 245),
-        outline=(*copper_rgb, 210),
+        fill=(*TOKENS.rgb(TOKENS.card_elevated), 248),
+        outline=(*copper_rgb, 230),
         width=2,
     )
-    d_z3.text((132, ay + 36), f"{anchor_title}  ·  {scene.anchor_status_badge}", fill=(*copper_rgb, 255), font=font_sm)
+    d_z3.text(
+        (132, ay + 36),
+        f"{anchor_title}  ·  {scene.anchor_status_badge}",
+        fill=(*copper_rgb, 255),
+        font=font_sm,
+    )
 
-    # CAMADA Z4: HUD Seguro (Y=110-170) + Karaokê 4-Estados + Marca d'Água Anti-Cópia Diagonal
+    # CAMADA Z4: HUD + Karaokê Progressivo + Seletor Cobre + Marca d'Água Diagonal
     d_z4 = ImageDraw.Draw(base)
     d_z4.text((80, 124), brand_name.upper(), fill=(*TOKENS.rgb(TOKENS.text_secondary), 255), font=font_sm)
     d_z4.text((880, 124), f"[ {scene.credibility_stamp} ]", fill=(*TOKENS.rgb(TOKENS.text_secondary), 255), font=font_sm)
 
-    caption_str = " ".join(scene.caption_words)
+    vis_count = max(1, int(round(len(scene.caption_words) * visible_word_ratio)))
+    caption_str = " ".join(scene.caption_words[:vis_count])
     d_z4.text((120, 300), caption_str, fill=(*TOKENS.rgb(TOKENS.text_primary), 255), font=font_sm)
 
-    bx1, by1, bx2, by2 = 116, 350, 420, 422
-    d_z4.rectangle((bx1, by1, bx2, by2), fill=(196, 149, 106, 36), outline=(*copper_rgb, 255), width=2)
-    for hx, hy in ((bx1, by1), (bx2, by1), (bx1, by2), (bx2, by2)):
-        d_z4.rectangle((hx - 5, hy - 5, hx + 5, hy + 5), fill=(*copper_rgb, 255))
-    d_z4.text((bx1 + 22, by1 + 26), scene.highlight_word, fill=(*copper_rgb, 255), font=font_sm)
+    if visible_word_ratio >= 0.65:
+        bx1, by1, bx2, by2 = 116, 350, 420, 422
+        d_z4.rectangle(
+            (bx1, by1, bx2, by2),
+            fill=(196, 149, 106, 42),
+            outline=(*copper_rgb, 255),
+            width=2,
+        )
+        for hx, hy in ((bx1, by1), (bx2, by1), (bx1, by2), (bx2, by2)):
+            d_z4.rectangle((hx - 5, hy - 5, hx + 5, hy + 5), fill=(*copper_rgb, 255))
+        d_z4.text((bx1 + 22, by1 + 26), scene.highlight_word, fill=(*copper_rgb, 255), font=font_sm)
 
     wx, wy = watermark_xy
     d_z4.text((wx, wy), f"[C] {brand_name.upper()}", fill=(242, 242, 237, 56), font=font_sm)
@@ -605,7 +804,7 @@ def _render_zspace_frame_1080x1920(
 
 
 def editor_agent_node(state: SquadGraphState) -> Dict[str, Any]:
-    """Agente 06: Renderiza frames Z-Space (com passagem DOF + foco nítido) e compila MP4 60fps."""
+    """Agente 06: Renderiza sub-frames cinéticos por cena e muxa vídeo 60fps c/ Master Mix (Voz + 17 SFX)."""
     t0 = time.perf_counter()
     req = state["request"]
     run_dir = Path(state["run_dir"])
@@ -616,46 +815,37 @@ def editor_agent_node(state: SquadGraphState) -> Dict[str, Any]:
     waypoints = [(190, 260), (780, 580), (320, 920), (740, 1140), (260, 1260), (690, 1420)]
 
     for idx, sc in enumerate(state["scenes"]):
-        dur = max(1.0, sc.end_sec - sc.start_sec)
+        dur = max(1.2, sc.end_sec - sc.start_sec)
         wxy = waypoints[idx % len(waypoints)]
         frames_generated: List[str] = []
 
-        if sc.lens_blur_start_px > 0:
-            # Frame de transição Whip Pan DOF (Z1 borrado, Z3 nítido!)
-            dof_png = run_dir / "frames" / f"scene_{sc.scene_number:02d}_a_dof.png"
+        whip_vec = (120, 0) if sc.transition_in == "whip_pan_lateral_laser" else (0, 110)
+
+        sub_beats = [
+            ("a_whip_in", 0.16, 20, whip_vec, 0.35, True),
+            ("b_karaoke_mid", round((dur - 0.30) * 0.42, 2), 0, (0, 0), 0.70, False),
+            ("c_box_clamp", round((dur - 0.30) * 0.58, 2), 0, (0, 0), 1.00, False),
+            ("d_pre_cut_out", 0.14, 14, (-whip_vec[0] // 2, -65), 1.00, False),
+        ]
+
+        for tag, sub_dur, b_px, off_xy, w_ratio, streak in sub_beats:
+            png_p = run_dir / "frames" / f"scene_{sc.scene_number:02d}_{tag}.png"
             _render_zspace_frame_1080x1920(
                 sc,
                 req.brand_name,
                 req.asset_label,
                 anchor_title,
                 req.cta_keyword,
-                req.cta_resource,
-                blur_px=18,
+                blur_px=b_px,
+                offset_xy=off_xy,
+                visible_word_ratio=w_ratio,
+                flash_streak=streak,
                 watermark_xy=wxy,
-                out_png=dof_png,
+                out_png=png_p,
             )
-            frames_generated.append(str(dof_png))
-            concat_lines.append(f"file '{dof_png.resolve()}'")
-            concat_lines.append("duration 0.22")
-            sharp_dur = max(0.5, dur - 0.22)
-        else:
-            sharp_dur = dur
-
-        sharp_png = run_dir / "frames" / f"scene_{sc.scene_number:02d}_b_sharp.png"
-        _render_zspace_frame_1080x1920(
-            sc,
-            req.brand_name,
-            req.asset_label,
-            anchor_title,
-            req.cta_keyword,
-            req.cta_resource,
-            blur_px=0,
-            watermark_xy=wxy,
-            out_png=sharp_png,
-        )
-        frames_generated.append(str(sharp_png))
-        concat_lines.append(f"file '{sharp_png.resolve()}'")
-        concat_lines.append(f"duration {sharp_dur:.2f}")
+            frames_generated.append(str(png_p))
+            concat_lines.append(f"file '{png_p.resolve()}'")
+            concat_lines.append(f"duration {max(0.08, sub_dur):.2f}")
 
         sc.rendered_frames = frames_generated
         updated_scenes.append(sc)
@@ -668,7 +858,10 @@ def editor_agent_node(state: SquadGraphState) -> Dict[str, Any]:
 
     mp4_path: str | None = None
     narration = state.get("narration")
-    if shutil.which("ffmpeg") and narration and narration.reel_wav_path:
+    audio_input = (
+        (narration.mixed_master_wav_path or narration.reel_wav_path) if narration else None
+    )
+    if shutil.which("ffmpeg") and audio_input and Path(audio_input).exists():
         target_mp4 = run_dir / "reel_cobre_zspace_60fps.mp4"
         cmd = [
             "ffmpeg",
@@ -680,7 +873,7 @@ def editor_agent_node(state: SquadGraphState) -> Dict[str, Any]:
             "-i",
             str(concat_txt),
             "-i",
-            narration.reel_wav_path,
+            audio_input,
             "-r",
             "60",
             "-c:v",
@@ -689,6 +882,8 @@ def editor_agent_node(state: SquadGraphState) -> Dict[str, Any]:
             "yuv420p",
             "-c:a",
             "aac",
+            "-b:a",
+            "192k",
             "-shortest",
             str(target_mp4),
         ]
@@ -698,7 +893,7 @@ def editor_agent_node(state: SquadGraphState) -> Dict[str, Any]:
 
     kit_path = run_dir / "production_kit_zspace.json"
     kit_payload = {
-        "identity": "Laboratório Cobre (Fixo · 90/8/2 · Z-Space Z0-Z4)",
+        "identity": "Laboratório Cobre (Fixo · 90/8/2 · Z-Space Cinético + Master Mix Foley)",
         "request": req.model_dump(),
         "master_plan": state["master_plan"].model_dump() if state["master_plan"] else None,
         "sub_plans": [sp.model_dump() for sp in state["sub_plans"]],
@@ -721,7 +916,7 @@ def editor_agent_node(state: SquadGraphState) -> Dict[str, Any]:
                 node_id="editor_agent",
                 status="completed",
                 duration_ms=elapsed_ms,
-                summary=f"Master Z-Space 60fps gerada em {mp4_path or run_dir}",
+                summary=f"Master 60fps c/ transições J-cut + Master Audio Mix gerada em {mp4_path or run_dir}",
             )
         ],
     }

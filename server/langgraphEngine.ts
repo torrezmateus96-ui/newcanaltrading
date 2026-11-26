@@ -831,43 +831,50 @@ Para as 6 cenas gere:
       const t0 = Date.now();
       notifyStart(
         'motion_compositor_agent',
-        'Programando 5 camadas Z0–Z4, Camera Lens Blur DOF (40px) e micro-eventos <= 1,3s'
+        'Coreografando 6 transições cinéticas J-Cut, Lens Blur 48px, Pre-Tension e beats <= 0,85s'
       );
 
       const transitions: TransitionType[] = [
-        'cut_clean_anchor',
+        'snap_zoom_cold_open',
         'whip_pan_vertical_dof',
         'zoom_zspace_odometer',
-        'whip_pan_vertical_dof',
-        'particle_bridge_dissolve',
-        'ui_rig_expand',
+        'whip_pan_lateral_laser',
+        'shutter_flash_dissolve',
+        'ui_rig_perspective_dock',
       ];
-      const blurs = [0, 38, 42, 45, 32, 30];
+      const blurs = [28, 42, 46, 48, 38, 34];
 
       const composedScenes: ReelScene[] = state.scenes.map((sc, idx) => {
         const dur = sc.endSec - sc.startSec;
-        const beats: MicroEventBeat[] = [];
-        let cursor = 0.25;
+        const beats: MicroEventBeat[] = [
+          {
+            offsetSec: 0.0,
+            label: transitions[idx],
+            visualAction:
+              idx === 0
+                ? `Cold Open Snap-Zoom (1.26x -> 1.0x) + impacto sub + mira cobre`
+                : `Transição J-Cut ${transitions[idx]} (Lens Blur ${blurs[idx]}px -> 0px + feixe cobre c/ Z3 nítido)`,
+          },
+        ];
+        let cursor = 0.75;
         let beatNum = 1;
-        while (cursor < dur - 0.3) {
+        while (cursor < dur - 0.22) {
           beats.push({
             offsetSec: Number(cursor.toFixed(2)),
             label:
               beatNum === 1
-                ? idx === 0
-                  ? 'Copper Box Snap'
-                  : 'Lens Blur Focus'
-                : `Micro-Evento #${beatNum}`,
+                ? `Clamp [${sc.highlightWord}]`
+                : idx === 5
+                  ? 'UI Rig Beat'
+                  : `Kinetic Beat #${beatNum}`,
             visualAction:
               beatNum === 1
-                ? idx === 0
-                  ? `Seletor cobre trava em [${sc.highlightWord}] (0,26s)`
-                  : `Camera Lens Blur ${blurs[idx]}px -> 0px com Objeto-Âncora Z3 nítido`
+                ? `Pinça de 4 alças cobre trava em [${sc.highlightWord}] com overshoot elástico`
                 : idx === 5
-                  ? 'Typewriter + clique em Publicar + expansão Card DM'
-                  : 'Atualização sincronizada palco Z1 + selo em Z3 (regra 1,3s)',
+                  ? 'Typewriter tátil + cursor Bezier + abertura elástica do Card DM'
+                  : 'Pulso de microestrutura em Z1 + atualização de selo em Z3 + antecipação J-cut',
           });
-          cursor += 1.2;
+          cursor += 0.85;
           beatNum += 1;
         }
 
@@ -882,102 +889,165 @@ Para as 6 cenas gere:
       const trace = buildCompleteTrace(
         'motion_compositor_agent',
         t0,
-        'Z-Space Z0–Z4 compilado: Lens Blur 30–45px, Particle Bridge e cadência <= 1,2s.',
+        'Coreografia cinética Z0–Z4 compilada: 6 transições distintas, J-cuts e beats <= 0,85s.',
         { scenes: composedScenes }
       );
       return { scenes: composedScenes, traceEvents: [trace] };
     })
     .addNode('sfx_specialist_agent', async (state: SquadGraphState) => {
       const t0 = Date.now();
-      notifyStart('sfx_specialist_agent', 'Cravando SFX secos de foley/UI nos keyframes (zero música)');
+      notifyStart(
+        'sfx_specialist_agent',
+        'Cravando 17 SFX broadcast (J-Cut em CADA transição + Clamp em cada palavra-chave + Foley)'
+      );
 
-      const cues: SfxCue[] = [
+      const computeKeywordSnapSec = (sc: ReelScene): number => {
+        const dur = Math.max(0.8, sc.endSec - sc.startSec - sc.breathPauseAfterSec);
+        const words = sc.captionWords.length ? sc.captionWords : [sc.highlightWord];
+        const cleanHl = sc.highlightWord.replace(/[.,?!:;]/g, '').toLowerCase();
+        const foundIdx = words.findIndex(
+          (w) => w.replace(/[.,?!:;]/g, '').toLowerCase() === cleanHl
+        );
+        const idx = foundIdx >= 0 ? foundIdx : words.length - 1;
+        const ratio = (idx + 0.12) / Math.max(1, words.length);
+        return Number((sc.startSec + Math.min(dur - 0.08, Math.max(0.2, dur * ratio))).toFixed(2));
+      };
+
+      const transitionCues: SfxCue[] = [
         {
-          id: 'sfx-01',
+          id: 'sfx-tr-01',
           sceneNumber: 1,
-          triggerSec: 0.22,
-          sfxType: 'ui_box_snap' as SfxType,
-          label: 'Snap Seletor Cobre Cena 1',
-          acousticProfile: 'Duplo clique metálico seco em 2.7 kHz',
-          levelDb: -14,
-          purpose: `Travar caixa cobre em [${state.scenes[0]?.highlightWord ?? 'FOCO'}]`,
+          triggerSec: 0.02,
+          sfxType: 'impact_cold_open',
+          label: 'Cold Open Sub-Impact + Shutter Lock',
+          acousticProfile: 'Membrana 112→36 Hz + trava óptica 3.1 kHz + pressão de ar',
+          levelDb: -12,
+          purpose: 'Impacto físico imediato no frame 00:00 do Hook',
         },
         {
-          id: 'sfx-02',
+          id: 'sfx-tr-02',
           sceneNumber: 2,
-          triggerSec: 3.05,
-          sfxType: 'whip_whoosh_dof' as SfxType,
-          label: 'Whip Pan + Lens Blur 38px',
-          acousticProfile: 'Passagem filtrada curta 180–640 Hz (190ms)',
-          levelDb: -16,
-          purpose: 'Transição Z1 mantendo Objeto-Âncora Z3 nítido',
-        },
-        {
-          id: 'sfx-03',
-          sceneNumber: 2,
-          triggerSec: 4.1,
-          sfxType: 'trim_scratch' as SfxType,
-          label: 'Risco Trim Paths na Hipótese',
-          acousticProfile: 'Traço tátil seco em 3.4 kHz',
-          levelDb: -15,
-          purpose: 'Riscar crença superficial do varejo',
-        },
-        {
-          id: 'sfx-04',
-          sceneNumber: 3,
-          triggerSec: 8.6,
-          sfxType: 'odometer_roll' as SfxType,
-          label: 'Roleta Digital Odômetro Z-Space',
-          acousticProfile: '6 micro-cliques mecânicos rápidos',
-          levelDb: -15,
-          purpose: 'Rolagem vertical dos dígitos na máscara retangular',
-        },
-        {
-          id: 'sfx-05',
-          sceneNumber: 4,
-          triggerSec: 15.05,
-          sfxType: 'whip_whoosh_dof' as SfxType,
-          label: 'Whip Pan + Lens Blur 45px',
-          acousticProfile: 'Transiente aerodinâmico abafado curto',
-          levelDb: -16,
-          purpose: 'Entrada da prova mecânica principal',
-        },
-        {
-          id: 'sfx-06',
-          sceneNumber: 4,
-          triggerSec: 17.2,
-          sfxType: 'stamp_thud' as SfxType,
-          label: 'Carimbo de Validação em Z3',
-          acousticProfile: 'Impacto grave seco 92 Hz + trava 1.9 kHz',
-          levelDb: -14,
-          purpose: 'Colar selo no Objeto-Âncora Z3',
-        },
-        {
-          id: 'sfx-07',
-          sceneNumber: 6,
-          triggerSec: 29.35,
-          sfxType: 'key_typewriter' as SfxType,
-          label: `Typewriter "${state.request.ctaKeyword}"`,
-          acousticProfile: 'Clacks mecânicos secos letra por letra',
-          levelDb: -15,
-          purpose: 'Digitação diegética na barra de comentário',
-        },
-        {
-          id: 'sfx-08',
-          sceneNumber: 6,
-          triggerSec: 31.25,
-          sfxType: 'cursor_click_dm' as SfxType,
-          label: 'Clique Publicar + Expansão Card DM',
-          acousticProfile: 'Clique tátil + pop grave suave 145 Hz',
+          triggerSec: 2.96,
+          sfxType: 'whip_whoosh_dof',
+          label: 'J-Cut Whip-Pan Vertical → Cena 2',
+          acousticProfile: 'Sub-punch 92 Hz + varredura rosa 140→1480 Hz + clique de foco',
           levelDb: -13,
-          purpose: 'Abrir cartão com os 3 tópicos do material gratuito',
+          purpose: 'Antecipar em 40ms e impulsionar o Whip-Pan vertical com Lens Blur 42px',
+        },
+        {
+          id: 'sfx-tr-03',
+          sceneNumber: 3,
+          triggerSec: 7.96,
+          sfxType: 'zoom_zspace_punch',
+          label: 'J-Cut Hyper-Zoom Z-Space → Odômetro',
+          acousticProfile: 'Vácuo Doppler 220→2350 Hz + sub-impacto 128→40 Hz',
+          levelDb: -12,
+          purpose: 'Atravessar o gráfico em eixo Z direto para o cofre do Odômetro',
+        },
+        {
+          id: 'sfx-tr-04',
+          sceneNumber: 4,
+          triggerSec: 14.96,
+          sfxType: 'whip_whoosh_dof',
+          label: 'J-Cut Whip Lateral Laser → Cena 4',
+          acousticProfile: 'Deslocamento aerodinâmico lateral + trava de lente 48px',
+          levelDb: -13,
+          purpose: 'Costurar o corte lateral rasgando a linha cobre de +1 tick',
+        },
+        {
+          id: 'sfx-tr-05',
+          sceneNumber: 5,
+          triggerSec: 21.96,
+          sfxType: 'shutter_flash_cut',
+          label: 'J-Cut Obturador Duplo Leica → Matriz',
+          acousticProfile: 'Dupla cortina mecânica 3.4/2.6 kHz + sub-thump 105 Hz',
+          levelDb: -13,
+          purpose: 'Corte óptico seco abrindo a Matriz de Validade com overshoot',
+        },
+        {
+          id: 'sfx-tr-06',
+          sceneNumber: 6,
+          triggerSec: 28.96,
+          sfxType: 'ui_dock_transition',
+          label: 'J-Cut Dock Magnético → Fechamento DM',
+          acousticProfile: 'Slide pneumático filtrado + trava magnética Z3 em 96 Hz',
+          levelDb: -13,
+          purpose: 'Ancorar o card Z3 no topo e erguer o Rig Diegético de Comentário/DM',
         },
       ];
+
+      const clampCues: SfxCue[] = state.scenes.map((sc, idx) => ({
+        id: `sfx-clamp-0${idx + 1}`,
+        sceneNumber: sc.sceneNumber,
+        triggerSec: computeKeywordSnapSec(sc),
+        sfxType: 'ui_box_snap' as SfxType,
+        label: `Clamp Seletor Cobre [${sc.highlightWord}]`,
+        acousticProfile: 'Pinça metálica dupla 2.9/3.8 kHz + micro-corpo 95 Hz',
+        levelDb: -14,
+        purpose: `Travar as alças cobre na palavra-chave "${sc.highlightWord}" (Cena ${sc.sceneNumber})`,
+      }));
+
+      const rigFoleyCues: SfxCue[] = [
+        {
+          id: 'sfx-rig-01',
+          sceneNumber: 2,
+          triggerSec: 3.72,
+          sfxType: 'trim_scratch',
+          label: 'Risco Carbono Trim-Paths no Mito',
+          acousticProfile: 'Traço tátil de pena técnica em ruído rosa 1.85→4.3 kHz',
+          levelDb: -13,
+          purpose: 'Riscar fisicamente a crença superficial de varejo',
+        },
+        {
+          id: 'sfx-rig-02',
+          sceneNumber: 3,
+          triggerSec: 8.38,
+          sfxType: 'odometer_roll',
+          label: 'Cascata 10-Cliques Split-Flap Odômetro',
+          acousticProfile: '10 pulsos mecânicos em desaceleração + trava grave final',
+          levelDb: -13,
+          purpose: 'Materializar a queda real dos lotes na fila FIFO',
+        },
+        {
+          id: 'sfx-rig-03',
+          sceneNumber: 4,
+          triggerSec: 16.45,
+          sfxType: 'stamp_thud',
+          label: 'Impacto Selo +1 Tick no Objeto-Âncora Z3',
+          acousticProfile: 'Selo de borracha/metal 122→42 Hz + contato 1.95 kHz',
+          levelDb: -13,
+          purpose: 'Cravar validação de nível limpo no Objeto-Âncora nítido',
+        },
+        {
+          id: 'sfx-rig-04',
+          sceneNumber: 6,
+          triggerSec: 29.32,
+          sfxType: 'key_typewriter',
+          label: `Keycaps Táteis "${state.request.ctaKeyword}"`,
+          acousticProfile: '4 switches mecânicos lubrificados (thock 240 Hz + stem 2.8 kHz)',
+          levelDb: -14,
+          purpose: 'Digitação diegética realista no campo de comentário',
+        },
+        {
+          id: 'sfx-rig-05',
+          sceneNumber: 6,
+          triggerSec: 31.05,
+          sfxType: 'cursor_click_dm',
+          label: 'Clique Microswitch + Pop Card DM',
+          acousticProfile: 'Clique duplo 3.4/2.5 kHz + pop de abertura 125→265 Hz',
+          levelDb: -12,
+          purpose: 'Disparar abertura elástica do cartão com os 3 tópicos da DM',
+        },
+      ];
+
+      const cues = [...transitionCues, ...clampCues, ...rigFoleyCues].sort(
+        (a, b) => a.triggerSec - b.triggerSec
+      );
 
       const trace = buildCompleteTrace(
         'sfx_specialist_agent',
         t0,
-        `${cues.length} gatilhos secos de foley/UI sincronizados aos keyframes.`,
+        `${cues.length} cues broadcast sincronizados (6 J-cuts de transição + 6 clamps cobre + 5 rigs).`,
         { sfxCues: cues }
       );
       return { sfxCues: cues, traceEvents: [trace] };
@@ -1062,7 +1132,7 @@ Para as 6 cenas gere:
           label: `C${sc.sceneNumber}: [${sc.highlightWord}]`,
           startSec: sc.startSec,
           endSec: sc.endSec,
-          detail: `${sc.rigType} · DOF ${sc.lensBlurStartPx}px`,
+          detail: `${sc.transitionIn} · ${sc.rigType} · DOF ${sc.lensBlurStartPx}px`,
         })),
         {
           id: 'z0-main',
@@ -1083,10 +1153,10 @@ Para as 6 cenas gere:
         {
           id: 'a2-main',
           layer: 'A2_SFX_FOLEY_UI',
-          label: `${state.sfxCues.length} Cues Foley Secos`,
-          startSec: 0.2,
+          label: `${state.sfxCues.length} Gatilhos Broadcast (J-Cuts + Clamps + Foley)`,
+          startSec: 0.02,
           endSec: 32.5,
-          detail: 'Zero trilha musical competitiva',
+          detail: 'SFX de transição em cada corte + zero música competitiva',
         },
       ];
 

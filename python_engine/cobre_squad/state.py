@@ -11,15 +11,31 @@ PillarId = Literal[
     "ferramentas_recursos",
     "psicologia_processo",
 ]
+TransitionType = Literal[
+    "cut_clean_anchor",
+    "snap_zoom_cold_open",
+    "whip_pan_vertical_dof",
+    "zoom_zspace_odometer",
+    "whip_pan_lateral_laser",
+    "shutter_flash_dissolve",
+    "ui_rig_perspective_dock",
+    "particle_bridge_dissolve",
+    "ui_rig_expand",
+]
 SfxType = Literal[
+    "impact_cold_open",
     "ui_box_snap",
     "whip_whoosh_dof",
+    "zoom_zspace_punch",
+    "shutter_flash_cut",
+    "ui_dock_transition",
     "trim_scratch",
     "stamp_thud",
     "odometer_roll",
     "pop_dual_latch",
     "key_typewriter",
     "cursor_click_dm",
+    "word_tick",
 ]
 
 
@@ -141,6 +157,7 @@ class ReelScene(BaseModel):
     caption_words: List[str]
     highlight_word: str
     rig_type: str
+    transition_in: TransitionType = "cut_clean_anchor"
     lens_blur_start_px: int = 0
     particle_bridge_active: bool = False
     anchor_status_badge: str
@@ -163,7 +180,7 @@ class SfxCue(BaseModel):
     sfx_type: SfxType
     label: str
     acoustic_profile: str
-    level_db: float = Field(default=-15.0)
+    level_db: float = Field(default=-14.0)
     purpose: str
     wav_path: Optional[str] = None
 
@@ -176,6 +193,7 @@ class NarrationPlan(BaseModel):
     estimated_wpm: int
     breath_cut_timestamps_sec: List[float]
     reel_wav_path: Optional[str] = None
+    mixed_master_wav_path: Optional[str] = None
     squad_briefing_wav_path: Optional[str] = None
 
 

@@ -19,20 +19,29 @@ export type SceneRigType =
 
 export type TransitionType =
   | 'cut_clean_anchor'
+  | 'snap_zoom_cold_open'
   | 'whip_pan_vertical_dof'
-  | 'particle_bridge_dissolve'
   | 'zoom_zspace_odometer'
+  | 'whip_pan_lateral_laser'
+  | 'shutter_flash_dissolve'
+  | 'ui_rig_perspective_dock'
+  | 'particle_bridge_dissolve'
   | 'ui_rig_expand';
 
 export type SfxType =
+  | 'impact_cold_open'
   | 'ui_box_snap'
   | 'whip_whoosh_dof'
+  | 'zoom_zspace_punch'
+  | 'shutter_flash_cut'
+  | 'ui_dock_transition'
   | 'trim_scratch'
   | 'stamp_thud'
   | 'odometer_roll'
   | 'pop_dual_latch'
   | 'key_typewriter'
-  | 'cursor_click_dm';
+  | 'cursor_click_dm'
+  | 'word_tick';
 
 export type LangGraphNodeId =
   | 'orchestrator_init'

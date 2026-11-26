@@ -259,6 +259,23 @@ export const AudiovisualTimelineView: React.FC<AudiovisualTimelineViewProps> = (
                         </g>
                       );
                     })}
+                    {tr.layer === 'A2_SFX_FOLEY_UI' &&
+                      run.sfxCues.map((cue) => {
+                        const cx = Math.min(996, Math.max(4, (cue.triggerSec / totalSec) * 1000));
+                        return (
+                          <g key={cue.id}>
+                            <title>{`${cue.triggerSec.toFixed(2)}s · ${cue.label} (${cue.levelDb} dBFS)`}</title>
+                            <line
+                              x1={cx}
+                              y1={4}
+                              x2={cx}
+                              y2={26}
+                              stroke="#FBBF24"
+                              strokeWidth={2}
+                            />
+                          </g>
+                        );
+                      })}
                   </svg>
                 </div>
               </div>
@@ -332,14 +349,14 @@ export const AudiovisualTimelineView: React.FC<AudiovisualTimelineViewProps> = (
 
                     <td className="py-3.5 px-3.5 text-[#8C8F94] max-w-xs align-top space-y-1">
                       <p className="font-mono text-[11px] text-[#D5D7DC]">
-                        Z1: {sc.rigType} · Blur {sc.lensBlurStartPx}px
+                        Corte: {sc.transitionIn} · Blur {sc.lensBlurStartPx}px
                       </p>
                       <p className="font-mono text-[10.5px] text-[#C4956A]">
                         Z3: {sc.anchorState.statusBadge} ({sc.anchorState.attachedStickers.join(' · ')})
                       </p>
                       <p className="text-[11px] text-[#8C8F94]">
                         {sc.microEvents
-                          .map((ev) => `+${ev.offsetSec.toFixed(1)}s ${ev.label}`)
+                          .map((ev) => `+${ev.offsetSec.toFixed(2)}s ${ev.label}`)
                           .join(' · ')}
                       </p>
                     </td>
@@ -378,14 +395,14 @@ export const AudiovisualTimelineView: React.FC<AudiovisualTimelineViewProps> = (
         <div className="lg:col-span-5 rounded-xl border border-[#282C33] bg-[#14171A] p-5 space-y-4">
           <div className="pb-3 border-b border-[#282C33]">
             <h3 className="text-base font-semibold text-[#F2F2ED]">
-              Engenharia de Foley & UI SFX (Zero Música)
+              Engenharia de Foley & Transições Broadcast (Zero Música)
             </h3>
             <p className="text-xs text-[#8C8F94] mt-0.5">
-              8 gatilhos táteis secos sincronizados aos micro-eventos. Clique para ouvir no sintetizador Web Audio.
+              {run.sfxCues.length} gatilhos secos cravados em J-Cuts de transição (-40ms), clamps cobre e rigs táteis. Clique para ouvir.
             </p>
           </div>
 
-          <div className="divide-y divide-[#20242B]">
+          <div className="divide-y divide-[#20242B] max-h-[420px] overflow-y-auto pr-1">
             {run.sfxCues.map((cue: SfxCue) => (
               <div
                 key={cue.id}
